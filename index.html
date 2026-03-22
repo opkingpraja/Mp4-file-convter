@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handycam MPG to MP4 Converter</title>
+    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #121212; color: white; text-align: center; padding: 20px; }
+        .container { max-width: 500px; margin: auto; background: #1e1e1e; padding: 30px; border-radius: 15px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        h2 { color: #00d1b2; }
+        input { margin: 20px 0; padding: 10px; background: #333; color: white; border: 1px solid #444; border-radius: 5px; width: 100%; }
+        button { background: #00d1b2; border: none; padding: 12px 25px; color: white; font-weight: bold; border-radius: 5px; cursor: pointer; width: 100%; transition: 0.3s; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        #status { margin-top: 20px; color: #ffdd57; font-size: 0.9em; }
+        #downloadBtn { margin-top: 15px; background: #48c774; display: none; text-decoration: none; display: inline-block; padding: 12px 25px; border-radius: 5px; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>MPG to MP4 Converter</h2>
+    <p style="font-size: 0.8em; color: #aaa;">Sony Handycam DCR-SR21 Special</p>
+    
+    <input type="file" id="uploader" accept=".mpg">
+    <button id="convertBtn">Convert to MP4</button>
+    
+    <div id="status">Taiyaar... File select karein</div>
+    <a id="downloadBtn">Download MP4</a>
+</div>
+
+<script>
+    const { createFFmpeg, fetchFile } = FFmpeg;
+    const ffmpeg = createFFmpeg({ log: true });
+
+    const uploader = document.getElementById('uploader');
+    const convertBtn = document.getElementById('convertBtn');
+    const status = document.getElementById('status');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    convertBtn.addEventListener('click', async () => {
+        const file = uploader.files[0];
+        if (!file) {
+            alert("Pehle file select karein!");
+            return;
+        }
+
+        status.innerHTML = "FFmpeg load ho raha hai... (Pehli baar thoda time lagega)";
+        convertBtn.disabled = true;
+
+        if (!ffmpeg.isLoaded()) {
+            await ffmpeg.load();
+        }
+
+        status.innerHTML = "Converting... Phone ko band mat hone dena!";
+        
+        // File ko FFmpeg ke virtual memory mein daalna
+        ffmpeg.FS('writeFile', 'input.mpg', await fetchFile(file));
+
+        // Conversion Command
+        // -c:v libx264 (video format) -preset ultrafast (speed ke liye)
+        await ffmpeg.run('-i', 'input.mpg', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', 'output.mp4');
+
+        status.innerHTML = "Conversion Complete!";
+        
+        // Output file ko read karna
+        const data = ffmpeg.FS('readFile', 'output.mp4');
+
+        // Download link banana
+        const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
+        downloadBtn.href = url;
+        downloadBtn.download = 'handycam_video.mp4';
+        downloadBtn.style.display = 'block';
+        downloadBtn.innerHTML = "Download File";
+        
+        convertBtn.disabled = false;
+    });
+</script>
+
+</body>
+</html>
